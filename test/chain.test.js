@@ -42,9 +42,24 @@ test('finalized FLOPScan fixture joins actual fees, paid escrow, miner and Agent
   assert.equal(row.fees, 1160246874095064391n)
   assert.equal(row.closeFee, 0n)
   assert.equal(row.vouchers, 2480880000000001n)
+  assert.deepEqual(row.issuance, { tx: closeRef.extrinsicHash, extrinsicIndex: 194, eventIndex: 6 })
   assert.equal(row.tariff, 124044n * 20000000000n + 1n)
   assert.equal(row.premium, row.escrow - row.tariff)
   assert.equal(summarize([row]).ratio, 1494283795204994n)
+})
+test('a different ledger mint reaches the UI even when the tariff and asset mirror disagree', () => {
+  const cl = load('cl')
+  cl.events[6].data.units = '123'
+  const r = settle(load('op'), cl)
+  assert.equal(r.tariff, 2480880000000001n)
+  const m = summarize([r])
+  assert.equal(m.vouchers, 123n)
+  assert.equal(m.premiums.after.vouchers, 123n)
+  assert.equal(m.premiums.after.noExtra, null)
+  cl.events[6].data.beneficiary = c.miner
+  const missing = settle(load('op'), cl)
+  assert.equal(missing.vouchers, undefined)
+  assert.equal(summarize([missing]).premiums.after.vouchers, null)
 })
 test('duplicate fee event, duplicated reference and tip are counted once', () => {
   const op = load('op')

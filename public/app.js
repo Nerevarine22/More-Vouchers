@@ -1,4 +1,4 @@
-import { report, mergeRetry, premiumPeriod, voucherScenario } from './report.js'
+import { report, mergeRetry, needsReceipt, scanGaps, premiumPeriod, voucherScenario } from './report.js'
 import { formula, MIN_PAIRS, CHANGE } from './formula.js'
 const $ = (id) => document.getElementById(id)
 const escape = (s) =>
@@ -29,6 +29,12 @@ function amount(v, places = 8) {
 const fmt = (v, p) =>
   v == null ? '—' : '<span title="' + amount(v, 18) + '">' + amount(v, p) + '</span>'
 const efficiency = (r) => (r.ratio == null ? 'Unavailable' : fmt(r.ratio, 8))
+function issuedAmount(row, exact = false) {
+  const amount = fmt(row.vouchers, exact ? 18 : 8)
+  const mint = row.issuance
+  if (!mint || !/^0x[0-9a-f]{64}$/.test(mint.tx)) return amount
+  return `${amount}<small><a href="https://testnet.flopscan.io/transactions/${mint.tx}" target="_blank" rel="noopener">ledger.Issued · ${Number(mint.extrinsicIndex)}-${Number(mint.eventIndex)} ↗</a></small>`
+}
 const line = (label, n) => '<div class="line"><span>' + label + '</span><b>' + fmt(n) + '</b></div>'
 const card = (title, value, note) =>
   '<div class="card">' + title + '<b>' + value + '</b>' + small(note) + '</div>'
@@ -94,25 +100,63 @@ function recoveryPanel(m) {
 }
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
+// Keep the audited value in the document for screen readers and reduced motion.
+function animateSample(rate) {
+  if (motion.matches) return
+  const final = rate.textContent
+  const target = Number(final.replace(',', '.').replace('%', ''))
+  if (!Number.isFinite(target)) return
+  const counter = document.createElement('span')
+  counter.setAttribute('aria-hidden', 'true')
+  const label = document.createElement('span')
+  label.className = 'sample-label'
+  label.textContent = final
+  rate.replaceChildren(label, counter)
+  const start = performance.now()
+  function count(now) {
+    const progress = Math.max(0, Math.min(1, (now - start) / 1400))
+    if (motion.matches || progress === 1) {
+      rate.textContent = final
+      return
+    }
+    const value = target * (1 - (1 - progress) ** 3)
+    counter.textContent = value.toFixed(2).replace('.', ',') + '%'
+    requestAnimationFrame(count)
+  }
+  count(start)
+}
+animateSample($('sample-rate'))
 let share = 50
 function impact(m) {
   const a = m.premiums.after
-  const ok = a.noExtra != null
+  const ok = a.matchedPremium != null
   const shareBps =
-    ok && a.matchedEscrow > 0n ? (a.noExtra * 10000n + a.matchedEscrow / 2n) / a.matchedEscrow : null
+    ok && a.matchedEscrow > 0n
+      ? (a.matchedPremium * 10000n + a.matchedEscrow / 2n) / a.matchedEscrow
+      : null
   const percent = shareBps == null ? '—' : (Number(shareBps) / 100).toFixed(2) + '%'
   const caption = ok
-    ? a.noExtra > 0n
-      ? 'This part of your escrow earned no extra Agent vouchers.'
-      : 'No premium was found in these matched receipts.'
+    ? a.noExtra == null
+      ? 'Actual issuance is shown. The voucher rule could not be reconciled for every receipt, so estimates are unavailable.'
+      : a.noExtra > 0n
+        ? 'This part of your escrow earned no extra Agent vouchers.'
+        : 'No premium was found in these matched receipts.'
     : 'No post-update receipts with both a verified work tariff and matching Agent issuance are available yet.'
-  const showScenario = !!voucherScenario(a, share)
+  const scenario = voucherScenario(a, share)
+  function projection(id, title, rate, basis) {
+    return `<div class="projection">
+      <h4 id="${id}-label">${title}</h4>
+      <output id="${id}-extra" for="allocation" aria-labelledby="${id}-label"></output>
+      <div>Total Agent vouchers <b id="${id}-total"></b></div>
+      <small>${fmt(rate)} ${rate === 10n ** 18n ? 'voucher' : 'vouchers'} per FLOP ${basis}</small>
+    </div>`
+  }
   $('impact').innerHTML = `<section class="impact-panel">
     <div class="impact-main">
       <div class="impact-copy">
         <div class="eyebrow"><i></i> After the Dec 16 update · ${a.matched} of ${a.count} settlements matched</div>
         <h2>Paid above work tariff</h2>
-        <div class="hero-amount"><strong id="excess">${ok ? fmt(a.noExtra) : 'Unknown'}</strong> ${ok ? '<span>FLOP</span>' : ''}</div>
+        <div class="hero-amount"><strong id="excess">${ok ? fmt(a.matchedPremium) : 'Unknown'}</strong> ${ok ? '<span>FLOP</span>' : ''}</div>
         <p>${caption} Network fees are separate.</p>
       </div>
       <div class="dial">
@@ -126,45 +170,61 @@ function impact(m) {
     </div>
     <div class="impact-stats">
       <div>Escrow spent<b>${fmt(a.matchedEscrow)} <small>FLOP</small></b></div>
-      <div>Work at protocol tariff<b>${fmt(a.matchedTariff)} <small>FLOP</small></b></div>
-      <div>Agent vouchers earned<b>${fmt(a.vouchers)}</b></div>
+      <div>Work tariff · voucher cap<b>${fmt(a.matchedTariff)} <small>FLOP</small></b></div>
+      <div>Agent vouchers issued on chain<b>${fmt(a.vouchers)}</b></div>
     </div>
     ${
-      showScenario
+      ok
+        ? `<details class="mint-proof">
+      <summary>Verify Agent vouchers · ${a.matched} ledger.Issued events</summary>
+      <p>The tariff caps issuance. Each amount below comes from the Agent mint in the settlement transaction. The tariff is calculated separately from verified work. Event links show the transaction and event indices.</p>
+      ${table(
+        ['Settlement block', 'Escrow · FLOP', 'Tariff · FLOP', 'Agent vouchers · exact'],
+        a.receipts
+          .filter((r) => r.vouchers != null)
+          .map((r) => ['#' + Number(r.block), fmt(r.escrow), fmt(r.tariff, 18), issuedAmount(r, true)]),
+      )}
+      <p>Total issued on chain <b>${fmt(a.vouchers, 18)}</b> · <a href="https://docs.flop.network/docs/testnet-vouchers" target="_blank" rel="noopener">Voucher rules ↗</a></p>
+    </details>`
+        : ''
+    }
+    ${
+      scenario
         ? `<div class="scenario">
-      <div><div class="eyebrow">What if · same escrow budget</div><h3>Potential extra vouchers</h3>
-      <output id="potential" for="allocation"></output></div>
-      <div><label for="allocation">Premium used for more work <b id="portion"></b></label>
-      <input type="range" id="allocation" min="0" max="100" step="1" value="${share}">
+      <div><div class="eyebrow">What if · same escrow budget</div><h3>Potential extra Agent vouchers</h3>
       <p id="projection"></p></div>
-      <small>Illustration only. Assumes the same voucher yield per FLOP of work, enough capacity and no extra fees. Minimum escrow and channel terms may prevent this. No vouchers or refund are owed.</small>
+      <div><label for="allocation">Premium used for more work <b id="portion"></b></label>
+      <input type="range" id="allocation" min="0" max="100" step="1" value="${share}" aria-describedby="projection"></div>
+      ${projection('current', 'At your current rate', scenario.current.rate, 'of escrow spent')}
+      ${projection('tariff', 'Theoretical maximum', scenario.tariff.rate, 'only with enough verified work')}
+      <small>${m.partial ? 'Partial scan · loaded receipts only. ' : ''}Your current rate uses actual Agent mints divided by escrow spent. The maximum requires enough additional verified work to cover the full redirected amount at tariff. Spending more by itself earns no extra vouchers. Both estimates exclude additional fees.</small>
     </div>`
         : ''
     }
   </section>`
-  if (showScenario) {
+  if (scenario) {
     function project() {
       share = Number($('allocation').value)
       const s = voucherScenario(a, share)
       $('portion').textContent = share + '%'
-      $('potential').innerHTML = '+' + fmt(s.additional)
-      $('projection').innerHTML =
-        'Using ' +
-        fmt(s.shifted) +
-        ' FLOP for extra work would bring the total to <b>' +
-        fmt(s.hypothetical) +
-        '</b> Agent vouchers in this scenario.'
+      $('projection').innerHTML = '<b>' + fmt(s.shifted) + ' FLOP</b> redirected to more work'
+      for (const id of ['current', 'tariff']) {
+        $(id + '-extra').innerHTML = '+' + fmt(s[id].additional)
+        $(id + '-total').innerHTML = fmt(s[id].total)
+      }
     }
     $('allocation').oninput = project
     project()
   }
-  if (ok && a.noExtra > 0n && !motion.matches) {
+  if (ok && a.matchedPremium > 0n && !motion.matches) {
     const target = $('excess'),
       start = performance.now()
     function animate(t) {
       if (!target.isConnected) return
       const f = Math.max(0, Math.min(1, (t - start) / 850))
-      target.innerHTML = fmt((a.noExtra * BigInt(Math.round((1 - (1 - f) ** 4) * 100000))) / 100000n)
+      target.innerHTML = fmt(
+        (a.matchedPremium * BigInt(Math.round((1 - (1 - f) ** 4) * 100000))) / 100000n,
+      )
       if (f < 1) requestAnimationFrame(animate)
     }
     requestAnimationFrame(animate)
@@ -223,7 +283,7 @@ function premiumPanel(m) {
         fmt(r.escrow),
         fmt(r.tariff),
         '<strong class="highlight">' + fmt(r.premium) + '</strong>',
-        fmt(r.vouchers) +
+        issuedAmount(r) +
           (r.kind === 'settled' && r.block < CHANGE ? small('as originally minted') : ''),
       ]),
     )}
@@ -485,7 +545,7 @@ function sessions(rows, recovery) {
             ),
         fmt(r.miner),
         fmt(r.fees),
-        fmt(r.vouchers) +
+        issuedAmount(r) +
           (r.kind === 'settled' && r.block < CHANGE ? small('as originally minted') : ''),
       ]
     }),
@@ -497,64 +557,13 @@ let pages = [],
   baseline,
   key,
   busy = false
-function action(label, callback) {
-  const b = document.createElement('button')
-  b.textContent = label
-  b.onclick = callback
-  $('pages').append(b)
-}
-function render() {
+function render(lastRetry) {
   const m = (summaryNow = report(pages))
   $('output').hidden = false
-  $('coverage').innerHTML =
-    '<h2 class="' +
-    (m.partial ? 'warn' : 'good') +
-    '">' +
-    (m.partial ? 'Partial scan · loaded receipts only' : 'Available index scanned') +
-    ' · ' +
-    short(wallet) +
-    '</h2>' +
-    '<p>' +
-    m.channels +
-    ' of ' +
-    (m.total ?? 'unknown') +
-    ' channels loaded · ' +
-    m.txs +
-    ' account transactions read · ' +
-    m.verified +
-    ' verified records · ' +
-    (m.range ? 'Verified activity #' + m.range.join(' – #') : 'No verified activity blocks') +
-    ' · Finalized snapshot #' +
-    m.head.block +
-    ' · ' +
-    date(m.head.time) +
-    ' UTC</p>' +
-    (m.more
-      ? '<p class="warn">Older indexed records remain. Totals cover loaded receipts only.</p>'
-      : '') +
-    (m.errors.length
-      ? '<details><summary class="warn">Missing coverage (' +
-        m.errors.length +
-        ')</summary>' +
-        m.errors.map(escape).join('<br>') +
-        '</details>'
-      : '') +
-    (m.rows.some((r) => r.cooperative && r.tariff == null)
-      ? '<p class="warn">Tariff not verified for some settlements. Premium excludes them.</p>'
-      : '')
-  $('pages').replaceChildren()
-  pages.forEach((p, i) => {
-    if (
-      p.errors.length ||
-      p.recovery?.some((r) => r.status === 'Unknown') ||
-      p.rows.some(
-        (r) =>
-          !r.spec || (r.cooperative && r.tariff == null) || (r.kind === 'settled' && r.vouchers == null),
-      )
-    )
-      action('Retry page ' + (i + 1), () => load(i))
-  })
-  if (m.more) action('Load older activity', () => load(pages.length))
+  const gap = scanGaps(pages, m, lastRetry)
+  $('gaps').hidden = !gap
+  $('missing').textContent = gap?.label ?? ''
+  $('rescan').onclick = gap ? () => load(gap.index) : null
   impact(m)
   $('metrics').innerHTML = summary(m)
   $('formula').innerHTML = formulaPanel(m)
@@ -729,12 +738,7 @@ async function load(index) {
   const old = pages[index]
   const cursor = index ? pages[index - 1].next : old ? { head: old.head } : undefined
   const cached = old?.rows
-    .filter(
-      (r) =>
-        r.kind !== 'missing' &&
-        r.spec &&
-        (r.kind !== 'settled' || (r.vouchers != null && (!r.cooperative || r.tariff != null))),
-    )
+    .filter((r) => !needsReceipt(r))
     .map((r) => r.id)
     .slice(0, 62)
   startProgress(index)
@@ -762,7 +766,7 @@ async function load(index) {
       } catch {}
     }
     $('message').textContent = ''
-    render()
+    render(fresh ? -1 : index)
   } catch (e) {
     $('message').textContent = e.message
   } finally {

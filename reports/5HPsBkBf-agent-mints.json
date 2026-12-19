@@ -1,0 +1,320 @@
+{
+  "source": "https://testnet.flop.network/",
+  "head": {
+    "hash": "0xa1f73974bdf6ba35a8b4da0e55664374e2a3abd5343181ba3d0ea8e0cce4e8b1",
+    "block": 1642903,
+    "time": 1797695571000
+  },
+  "scope": "Seven finalized post-update settlements. The first three correspond to the 2 FLOP subtotal.",
+  "units": "FLOP and voucher amounts in 10^-18 units. Mint is ledger.Issued, tariff is reconstructed separately.",
+  "result": [
+    {
+      "block": 1597360,
+      "hash": "0xacdd2025df4db9906706dd21129ef12c27cb26c7ede07222df7afb78547632d5",
+      "tx": "0x64dbc03b764db60d2fa7d242fe84d115219df3712f0f4874d7ff1600b41b1ab5",
+      "index": 179,
+      "issuanceIndex": 6,
+      "eventInBlock": 1379,
+      "channel": "0x3f076e17f546f6084dc46427f6d060516a969a4ae643668449483516478df9ab",
+      "turns": 1,
+      "work": "37713",
+      "escrow": "500000000000000000",
+      "rate": "20000000000",
+      "tariff": "754260000000001",
+      "mint": "754260000000001",
+      "beneficiary": "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+      "instrument": "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+      "link": "https://testnet.flopscan.io/transactions/0x64dbc03b764db60d2fa7d242fe84d115219df3712f0f4874d7ff1600b41b1ab5",
+      "events": [
+        {
+          "index": 6,
+          "blockEvent": 1379,
+          "section": "ledger",
+          "method": "Issued",
+          "data": [
+            "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+            "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+            754260000000001
+          ]
+        },
+        {
+          "index": 9,
+          "blockEvent": 1382,
+          "section": "computeChannel",
+          "method": "Settled",
+          "data": [
+            "0x3f076e17f546f6084dc46427f6d060516a969a4ae643668449483516478df9ab",
+            "0x000000000000000005e5e73f8d8a8000",
+            0,
+            37713,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "block": 1593854,
+      "hash": "0x43c768ad044af098d5ac3a1e270ce317f6ec26f2dc28b416542c115405bbe11f",
+      "tx": "0x699cf7b3621edb32df9d583baaafdc9a29133f936f27e5445f3ffbcfbe56f300",
+      "index": 25,
+      "issuanceIndex": 6,
+      "eventInBlock": 200,
+      "channel": "0x6a13ef4b6f4231ff7b674973d49326fc54cfafc82967fc9b3abe9bc146856687",
+      "turns": 4,
+      "work": "186389",
+      "escrow": "1000000000000000000",
+      "rate": "20000000000",
+      "tariff": "3727780000000004",
+      "mint": "3727780000000004",
+      "beneficiary": "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+      "instrument": "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+      "link": "https://testnet.flopscan.io/transactions/0x699cf7b3621edb32df9d583baaafdc9a29133f936f27e5445f3ffbcfbe56f300",
+      "events": [
+        {
+          "index": 6,
+          "blockEvent": 200,
+          "section": "ledger",
+          "method": "Issued",
+          "data": [
+            "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+            "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+            3727780000000004
+          ]
+        },
+        {
+          "index": 9,
+          "blockEvent": 203,
+          "section": "computeChannel",
+          "method": "Settled",
+          "data": [
+            "0x6a13ef4b6f4231ff7b674973d49326fc54cfafc82967fc9b3abe9bc146856687",
+            "0x00000000000000000bcbce7f1b150000",
+            0,
+            186389,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "block": 1587378,
+      "hash": "0xdbfb02826b5502053dd26be48e9f7a94991137a317395d9ea67d6866bcfd3045",
+      "tx": "0x004f22b3fece600f5b10b1a23af11b8e130588e5e7362deafecfa53401c5b84e",
+      "index": 194,
+      "issuanceIndex": 6,
+      "eventInBlock": 1401,
+      "channel": "0xed194851eb2af7649b9b72fb8415f07f7151aa19207b9486ae4c1b653c83c0cc",
+      "turns": 1,
+      "work": "124044",
+      "escrow": "500000000000000000",
+      "rate": "20000000000",
+      "tariff": "2480880000000001",
+      "mint": "2480880000000001",
+      "beneficiary": "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+      "instrument": "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+      "link": "https://testnet.flopscan.io/transactions/0x004f22b3fece600f5b10b1a23af11b8e130588e5e7362deafecfa53401c5b84e",
+      "events": [
+        {
+          "index": 6,
+          "blockEvent": 1401,
+          "section": "ledger",
+          "method": "Issued",
+          "data": [
+            "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+            "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+            2480880000000001
+          ]
+        },
+        {
+          "index": 9,
+          "blockEvent": 1404,
+          "section": "computeChannel",
+          "method": "Settled",
+          "data": [
+            "0xed194851eb2af7649b9b72fb8415f07f7151aa19207b9486ae4c1b653c83c0cc",
+            "0x000000000000000005e5e73f8d8a8000",
+            0,
+            124044,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "block": 1587028,
+      "hash": "0xa23b9806f35c5d54721196025dd7ea57da5f376129adf41605ac23c9c479b8b8",
+      "tx": "0x734d54faaa0ed992a3284e7306b9da9174f300660c7ce623c9604335b32b1fc2",
+      "index": 42,
+      "issuanceIndex": 8,
+      "eventInBlock": 328,
+      "channel": "0x926e7d6ecc5f28382cb859304571c8abcefb85666c83a41b5686d4a8c825c9e2",
+      "turns": 3,
+      "work": "122971",
+      "escrow": "5000000000000000000",
+      "rate": "20000000000",
+      "tariff": "2459420000000003",
+      "mint": "2459420000000003",
+      "beneficiary": "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+      "instrument": "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+      "link": "https://testnet.flopscan.io/transactions/0x734d54faaa0ed992a3284e7306b9da9174f300660c7ce623c9604335b32b1fc2",
+      "events": [
+        {
+          "index": 8,
+          "blockEvent": 328,
+          "section": "ledger",
+          "method": "Issued",
+          "data": [
+            "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+            "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+            2459420000000003
+          ]
+        },
+        {
+          "index": 11,
+          "blockEvent": 331,
+          "section": "computeChannel",
+          "method": "Settled",
+          "data": [
+            "0x926e7d6ecc5f28382cb859304571c8abcefb85666c83a41b5686d4a8c825c9e2",
+            "0x00000000000000003afb087b87690000",
+            0,
+            122971,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "block": 1536158,
+      "hash": "0x5de9a3b8d4ddf3cd7d9f5f83081de7952109095ba65ce73cbb078deb2e45ad80",
+      "tx": "0x83c92ff1715bb539d875a5111227e9734be68818ce32042fa4013d8f9dc0633a",
+      "index": 146,
+      "issuanceIndex": 6,
+      "eventInBlock": 1154,
+      "channel": "0x2f2b227135d5c166396f1ae7686507a2e895f5c6f8c1ee98911b696ea0238db4",
+      "turns": 3,
+      "work": "86117",
+      "escrow": "780000000000000000",
+      "rate": "20000000000",
+      "tariff": "1722340000000003",
+      "mint": "1722340000000003",
+      "beneficiary": "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+      "instrument": "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+      "link": "https://testnet.flopscan.io/transactions/0x83c92ff1715bb539d875a5111227e9734be68818ce32042fa4013d8f9dc0633a",
+      "events": [
+        {
+          "index": 6,
+          "blockEvent": 1154,
+          "section": "ledger",
+          "method": "Issued",
+          "data": [
+            "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+            "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+            1722340000000003
+          ]
+        },
+        {
+          "index": 9,
+          "blockEvent": 1157,
+          "section": "computeChannel",
+          "method": "Settled",
+          "data": [
+            "0x2f2b227135d5c166396f1ae7686507a2e895f5c6f8c1ee98911b696ea0238db4",
+            "0x0000000000000000093372fcbe158000",
+            0,
+            86117,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "block": 1533945,
+      "hash": "0xcbe2055e0630171d7dc3cd93f069eea05a478d6534223228f1021a2e1427dbad",
+      "tx": "0x06c8280497655a68efcbd9b81b4c1dce6a7a19a969e970a71dfd3cf4d911093a",
+      "index": 27,
+      "issuanceIndex": 6,
+      "eventInBlock": 206,
+      "channel": "0x8ae20f1098639f72468aa12a4fc66e3590f76a4f606f74ed922375284f36da8d",
+      "turns": 2,
+      "work": "55465",
+      "escrow": "4402129077475350160",
+      "rate": "20000000000",
+      "tariff": "1109300000000002",
+      "mint": "1109300000000002",
+      "beneficiary": "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+      "instrument": "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+      "link": "https://testnet.flopscan.io/transactions/0x06c8280497655a68efcbd9b81b4c1dce6a7a19a969e970a71dfd3cf4d911093a",
+      "events": [
+        {
+          "index": 6,
+          "blockEvent": 206,
+          "section": "ledger",
+          "method": "Issued",
+          "data": [
+            "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+            "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+            1109300000000002
+          ]
+        },
+        {
+          "index": 9,
+          "blockEvent": 209,
+          "section": "computeChannel",
+          "method": "Settled",
+          "data": [
+            "0x8ae20f1098639f72468aa12a4fc66e3590f76a4f606f74ed922375284f36da8d",
+            "0x000000000000000033ed941c9295f994",
+            0,
+            55465,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "block": 1533525,
+      "hash": "0x3bea68873e079f92487216fc83aa8e2d9f28fdf4613f31091c5f210814d2b501",
+      "tx": "0xdf642117f61bb26f007545cb3ae298cbd07d01ef741e1df2da21b51819b90a64",
+      "index": 53,
+      "issuanceIndex": 8,
+      "eventInBlock": 459,
+      "channel": "0xf67b54153b81c3693e407db3bf762e9b82f85f155668676b0b910e83b0df9597",
+      "turns": 3,
+      "work": "125378",
+      "escrow": "1000000000000000000",
+      "rate": "20000000000",
+      "tariff": "2507560000000003",
+      "mint": "2507560000000003",
+      "beneficiary": "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+      "instrument": "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+      "link": "https://testnet.flopscan.io/transactions/0xdf642117f61bb26f007545cb3ae298cbd07d01ef741e1df2da21b51819b90a64",
+      "events": [
+        {
+          "index": 8,
+          "blockEvent": 459,
+          "section": "ledger",
+          "method": "Issued",
+          "data": [
+            "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee",
+            "5HPsBkBftorTRTwLAgcZAQCpT1pjK2xJPPdfniwBpP29YaCy",
+            2507560000000003
+          ]
+        },
+        {
+          "index": 11,
+          "blockEvent": 462,
+          "section": "computeChannel",
+          "method": "Settled",
+          "data": [
+            "0xf67b54153b81c3693e407db3bf762e9b82f85f155668676b0b910e83b0df9597",
+            "0x00000000000000000bcbce7f1b150000",
+            0,
+            125378,
+            true
+          ]
+        }
+      ]
+    }
+  ]
+}

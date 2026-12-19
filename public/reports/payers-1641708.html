@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>Escrow above tariff · FLOP Testnet sample</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><nav>
+    <a class="brand" href="/">← FLOP <small>Efficiency Checker</small></a>
+    <span>Testnet report</span>
+  </nav></header>
+  <main class="study">
+    <div class="eyebrow"><i></i> Dec 16–19, 2026 · UTC</div>
+    <h1>Escrow above the work tariff</h1>
+    <p>Across 128 verified, agent-funded channels, <strong>99,87%</strong> of escrow spent earned no additional Agent vouchers. That came to <strong>1&#8239;349,92 FLOP</strong> above the work tariff. This figure describes the sample only.</p>
+    <div class="grid">
+      <div class="card">Escrow spent<b>1&#8239;351,703411</b><small>Testnet FLOP</small></div>
+      <div class="card">Work at tariff<b>1,78660998</b><small>Testnet FLOP</small></div>
+      <div class="card">Paid above tariff<b>1&#8239;349,916801</b><small>Testnet FLOP</small></div>
+      <div class="card">Agent vouchers<b>1,78660998</b><small>Issued on chain</small></div>
+    </div>
+    <section>
+      <h2>How common was it?</h2>
+      <p>In 126 of the 128 channels, at least 90% of escrow spent was above the tariff. In 107 channels the share reached 99% or more. Excluding the 13 largest premiums by amount, the remaining 115 channels still spent 99,71% of escrow above tariff.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Verification pass</th><th>Channels</th><th>Escrow · FLOP</th><th>Above tariff · FLOP</th><th>Share</th></tr></thead>
+        <tbody>
+          <tr><td>Initial receipts</td><td>58</td><td>694,861181</td><td>694,245148</td><td>99,91%</td></tr>
+          <tr><td>Additional receipts</td><td>70</td><td>656,842230</td><td>655,671652</td><td>99,82%</td></tr>
+          <tr><td>All verified</td><td>128</td><td>1&#8239;351,703411</td><td>1&#8239;349,916801</td><td>99,87%</td></tr>
+        </tbody>
+      </table></div>
+      <p>The second pass recovered missing receipts and traced earlier funding and individual calls in batches. Both passes cover the same original sample.</p>
+    </section>
+    <section>
+      <h2>Methodology</h2>
+      <h3>1. Select finalized settlements</h3>
+      <p>We sampled 16 pages of 50 settled channels from <a href="https://testnet.flopscan.io/">FLOPScan ↗</a>, starting at offset 20,000 and advancing by 100,000 per page. We kept cooperative settlements after block 1,497,059 and through finalized block 1,641,708. For each page we sorted eligible channels by the SHA-256 hash of the snapshot block hash followed by the channel ID, both as text, and took the first eight. Spend did not affect selection.</p>
+      <p>Settlements ranged from Dec 16 at 19:49:57 to Dec 19 at 14:59:24 UTC in 2026, with gaps. This is a fixed snapshot of a changing index.</p>
+      <h3>2. Identify who funded escrow</h3>
+      <p>We matched each channel to the actual balances.Transfer into escrow. For 16 channels the payment occurred at forceOpen, before forceAck. We decoded each payer’s SS58 address and checked its account ID against the four active entries in the <a href="https://docs.flop.network/docs/testnet-free-broker-voucher-register">FLOP sponsor register ↗</a> at the funding block. We verified canonical block hashes against the Testnet RPC.</p>
+      <p>All 128 distinct payers matched their channel agents. There were zero registered sponsors, zero unknown payers and zero other payers. Only confirmed agent payments count. Public receipts cannot rule out off-chain reimbursements.</p>
+      <h3>3. Verify work and Agent vouchers independently</h3>
+      <p>We reconstructed each tariff from the historical rate pinned at opening, metered work and the applicable charge per verified turn. We matched each Agent ledger.Issued event to the beneficiary and the exact settlement, isolating individual calls in batches. We counted each mint once by network, block hash, extrinsic index and event index, excluding mirrored asset events and miner rewards.</p>
+      <h3>4. Calculate the share above tariff</h3>
+      <p>For each channel we subtracted the verified tariff from escrow consumed, with a minimum of zero. We divided the sum of these premiums by the total escrow consumed, excluding network fees, pending locks and returned escrow. Calculations use integer atomic units. Displayed values are rounded.</p>
+      <p>Channel terms may have required the full payment. The difference does not establish that a lower price was available or that a refund or more vouchers are due.</p>
+    </section>
+    <section class="box">
+      <h2>Check the evidence</h2>
+      <p>The CSV includes all 128 channels with links to the original funding and settlement transactions. The JSON includes event records, historical pricing inputs and the sponsor register used for this snapshot.</p>
+      <div class="actions">
+        <a class="button" href="payers-1641708.csv" download>Download channels · CSV ↓</a>
+        <a class="button" href="payers-1641708.json" download>Download evidence · JSON ↓</a>
+      </div>
+    </section>
+    <footer>FLOP Testnet · #1,641,708 <a href="/">Check your wallet →</a></footer>
+  </main>
+</body>
+</html>

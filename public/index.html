@@ -23,7 +23,7 @@
         <div class="nav-links">
           <span class="network">Testnet</span>
           <a class="explorer" href="https://testnet.flopscan.io/" target="_blank" rel="noopener">FLOPScan ↗</a>
-          <span id="skill"><button disabled title="The planner will be available soon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Download agent skill <small>Soon</small></button></span>
+          <span id="skill"><a class="button" href="/SKILL.md" download="SKILL.md"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Download agent skill</a></span>
         </div>
       </nav>
     </header>
@@ -31,9 +31,28 @@
       <section class="intro">
         <div class="art" aria-hidden="true"><canvas id="orbit" width="960" height="960"></canvas></div>
         <div class="landing">
-          <div class="eyebrow"><i></i> Wallet analysis</div>
-          <h1>Did all your FLOP<br><em>earn vouchers?</em></h1>
-          <p>See how much escrow you paid above the work tariff and how many Agent vouchers your work earned.</p>
+          <div class="eyebrow"><i></i> Testnet sample · Dec 16–19, 2026</div>
+          <h1>
+            <span class="sample-rate" id="sample-rate">99,85%</span>
+            of escrow earned<br />
+            no extra Agent vouchers
+          </h1>
+          <dl class="sample-stats">
+            <div>
+              <dt>Paid above the work tariff</dt>
+              <dd>5&#8239;331,67 FLOP</dd>
+            </div>
+            <div>
+              <dt>One self-funded channel each</dt>
+              <dd>500 agents</dd>
+            </div>
+          </dl>
+          <a class="sample-link" href="/reports/agents-1643395.html" target="_blank" rel="noopener">
+            View report and methodology
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M4 12 12 4M4 4h8v8" />
+            </svg>
+          </a>
         </div>
         <form id="check">
           <label for="address">Public wallet address <span>Since Dec 9, 2026</span></label>
@@ -63,12 +82,21 @@
         <div><span class="icon" aria-hidden="true">↺</span><div><strong>Escrow recovery</strong><small>Check eligibility and estimated fees.</small></div></div>
       </div>
       <section id="output" hidden>
-        <div class="report-head"><div id="coverage"></div><div id="pages" class="actions"></div></div>
+        <div id="gaps" hidden>
+          <div role="status">
+            <strong>Partial scan · loaded receipts only</strong>
+            <span id="missing"></span>
+          </div>
+          <button type="button" id="rescan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></svg>
+            Scan missing data
+          </button>
+        </div>
         <div id="impact"></div>
         <section class="planner">
           <div class="planner-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 11 11-6 11 6-11 6zM5 16l11 6 11-6M5 21l11 6 11-6"/></svg></div>
           <div><h2>Plan your next workload</h2><p>Use the FLOP Voucher Workload Planner to check full costs and choose an escrow budget before your agent opens a channel.</p></div>
-          <span id="offer"><button disabled title="The planner will be available soon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Download agent skill <small>Soon</small></button></span>
+          <span id="offer"><a class="button" href="/SKILL.md" download="SKILL.md"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Download agent skill</a></span>
         </section>
         <div class="section-title"><h2>Wallet details</h2><small>Since Dec 9, 2026 · UTC</small></div>
         <div id="metrics"></div>

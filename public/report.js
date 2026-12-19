@@ -20,14 +20,16 @@ export function premiumSplit(rows) {
     const priced = settlements.filter(
       (r) => r.cooperative === true && r.premium != null && r.tariff != null && r.escrow != null,
     )
-    // Keep issuance independent from pricing. Only explain the additional spend
-    // when the actual Agent mint reconciles to the new work-based rule.
-    const matched =
-      period === 'after'
-        ? priced.filter(
-            (r) => r.spec === 1014057 && r.vouchers != null && BigInt(r.vouchers) === BigInt(r.tariff),
-          )
-        : []
+    // Join by settlement, never by amount. Check the cap only for the
+    // interpretation and projections, never to select on-chain issuance.
+    const matched = period === 'after' ? priced.filter((r) => r.vouchers != null) : []
+    const reconciled =
+      matched.length > 0 &&
+      matched.every((r) => {
+        const spend = BigInt(r.escrow)
+        const tariff = BigInt(r.tariff)
+        return r.spec === 1014057 && BigInt(r.vouchers) === (spend < tariff ? spend : tariff)
+      })
     const escrow = priced.length ? sum(priced, 'escrow') : null
     const premium = priced.length ? sum(priced, 'premium') : null
     periods[period] = {
@@ -38,7 +40,8 @@ export function premiumSplit(rows) {
       tariff: priced.length ? sum(priced, 'tariff') : null,
       shareBps: escrow > 0n ? (premium * 10000n + escrow / 2n) / escrow : null,
       matched: matched.length,
-      noExtra: matched.length ? sum(matched, 'premium') : null,
+      noExtra: reconciled ? sum(matched, 'premium') : null,
+      matchedPremium: matched.length ? sum(matched, 'premium') : null,
       matchedEscrow: matched.length ? sum(matched, 'escrow') : null,
       matchedTariff: matched.length ? sum(matched, 'tariff') : null,
       vouchers: matched.length ? sum(matched, 'vouchers') : null,
@@ -58,6 +61,7 @@ export function voucherScenario(after, percent) {
     matchedTariff == null ||
     matchedTariff <= 0n ||
     vouchers == null ||
+    vouchers <= 0n ||
     matchedEscrow == null ||
     noExtra == null ||
     noExtra <= 0n ||
@@ -65,8 +69,12 @@ export function voucherScenario(after, percent) {
   )
     return null
   const shifted = (noExtra * BigInt(percent)) / 100n
-  const additional = (shifted * vouchers) / matchedTariff
-  return { shifted, additional, hypothetical: vouchers + additional }
+  function project(cost) {
+    // Use the totals directly so the displayed rate never introduces a rounding error.
+    const additional = (shifted * vouchers) / cost
+    return { rate: ratio(vouchers, cost), additional, total: vouchers + additional }
+  }
+  return { shifted, current: project(matchedEscrow), tariff: project(matchedTariff) }
 }
 
 export function ratio(v, s) {
@@ -232,6 +240,46 @@ export function report(pages, since = 0) {
     pendingFees,
     paid: m.spent == null ? pendingFees : m.spent + (pendingFees ?? 0n),
     failed: failed.length ? sum(failed, 'fees') : null,
+  }
+}
+
+export function needsReceipt(row) {
+  return (
+    row.kind === 'missing' ||
+    !row.spec ||
+    (row.kind === 'settled' && (row.vouchers == null || (row.cooperative && row.tariff == null)))
+  )
+}
+
+// Each click scans one page. Rotate through unresolved pages so a persistent
+// gap cannot prevent other receipts or older activity from being loaded.
+export function scanGaps(pages, summary, lastRetry = -1) {
+  if (!summary.partial) return null
+  const targets = []
+  const missing = new Set()
+  const labels = []
+  pages.forEach((page, index) => {
+    const receipts = page.rows.filter(needsReceipt)
+    for (const r of receipts) missing.add(r.id)
+    if (receipts.length || page.errors.length || page.recovery?.some((r) => r.status === 'Unknown'))
+      targets.push(index)
+  })
+  if (missing.size)
+    labels.push(missing.size + (missing.size === 1 ? ' missing receipt' : ' missing receipts'))
+  if (summary.recovery.unknown.length) labels.push('Escrow status incomplete')
+  if (summary.more) {
+    targets.push(pages.length)
+    const remaining = summary.total - summary.channels
+    labels.push(
+      remaining > 0
+        ? remaining + (remaining === 1 ? ' more channel' : ' more channels')
+        : 'Older activity remaining',
+    )
+  }
+  return {
+    label: labels.join(' · ') || 'Incomplete history',
+    // A gap without a retriable page (e.g. index drift) needs a fresh scan.
+    index: targets.find((index) => index > lastRetry) ?? targets[0] ?? null,
   }
 }
 
