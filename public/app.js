@@ -1,4 +1,4 @@
-import { report, mergeRetry, needsReceipt, scanGaps, premiumPeriod, voucherScenario } from './report.js'
+import { report, scanPages, scanGaps, premiumPeriod, voucherScenario } from './report.js'
 import { formula, MIN_PAIRS, CHANGE } from './formula.js'
 const $ = (id) => document.getElementById(id)
 const escape = (s) =>
@@ -127,7 +127,7 @@ function animateSample(rate) {
 }
 animateSample($('sample-rate'))
 let share = 50
-function impact(m) {
+function impact(m, previous) {
   const a = m.premiums.after
   const ok = a.matchedPremium != null
   const shareBps =
@@ -216,7 +216,7 @@ function impact(m) {
     $('allocation').oninput = project
     project()
   }
-  if (ok && a.matchedPremium > 0n && !motion.matches) {
+  if (ok && a.matchedPremium > 0n && previous == null && !motion.matches) {
     const target = $('excess'),
       start = performance.now()
     function animate(t) {
@@ -556,18 +556,26 @@ let pages = [],
   summaryNow,
   baseline,
   key,
-  busy = false
+  activeScan = null
 function render(lastRetry) {
+  const previous = summaryNow?.premiums.after.matchedPremium
   const m = (summaryNow = report(pages))
   $('output').hidden = false
   const gap = scanGaps(pages, m, lastRetry)
   $('gaps').hidden = !gap
   $('missing').textContent = gap?.label ?? ''
+  $('channel-count').textContent = m.total != null ? m.channels + ' / ' + m.total + ' channels · ' : ''
+  $('rescan-label').textContent =
+    gap?.index === pages.length
+      ? 'Continue scan'
+      : gap?.index === null
+        ? 'Restart scan'
+        : 'Scan missing data'
   $('rescan').onclick = gap ? () => load(gap.index) : null
   // A failed index or receipt request isn't evidence of zero settlements.
   const noReceipts = !m.verified && gap && (m.rows.length || !m.channels)
   if (noReceipts) $('impact').replaceChildren()
-  else impact(m)
+  else impact(m, previous)
   $('metrics').innerHTML = summary(m)
   $('formula').innerHTML = formulaPanel(m)
   $('sessions').innerHTML = [
@@ -666,26 +674,37 @@ $('compare').onclick = () => {
       items,
     )
 }
-let stopwatch
 function showProgress(e) {
   const text = {
     network: 'Verifying FLOP Testnet',
     history: 'Reading wallet history',
-    escrow: 'Checking escrow at the finalized block',
+    escrow: 'Checking escrow',
     receipts: 'Checking receipts',
   }
-  $('phase').textContent = text[e.stage] || 'Connecting to Testnet'
-  $('counter').textContent = e.total ? e.done + ' / ' + e.total : ''
+  const run = activeScan
+  if (e.stage === 'escrow') {
+    run.pageSize = e.channels
+    run.total ??= e.channelTotal
+  }
+  const loaded = summaryNow?.channels ?? 0
+  const part = e.total && !run.retry ? (run.pageSize * e.done) / e.total : 0
+  $('phase').textContent = run.retry
+    ? 'Rechecking missing data'
+    : text[e.stage] || 'Connecting to Testnet'
   const bar = $('bar')
-  if (e.total) {
-    bar.max = e.total
-    bar.value = e.done
-  } else bar.removeAttribute('value')
-  $('progress-note').textContent = e.total
-    ? e.verified + ' verified · ' + (e.done - e.verified) + ' unresolved'
-    : e.block
-      ? 'Snapshot #' + e.block
-      : 'Read only · up to 45 seconds'
+  if (run.total) {
+    bar.max = run.total
+    bar.value = loaded + part
+    $('counter').textContent = Math.floor(bar.value) + ' / ' + run.total + ' channels'
+  } else {
+    bar.removeAttribute('value')
+    $('counter').textContent = e.total ? e.done + ' / ' + e.total : ''
+  }
+  $('progress-note').textContent = pages.length
+    ? 'Partial scan · loaded receipts only'
+    : e.total
+      ? e.verified + ' verified · ' + (e.done - e.verified) + ' unresolved'
+      : 'Read only · pages load automatically'
 }
 async function readScan(res) {
   if (!res.headers.get('content-type')?.includes('ndjson')) return res.json()
@@ -706,61 +725,52 @@ async function readScan(res) {
     }
   }
 }
-function startProgress(index) {
-  document.body.classList.add('scanning')
-  $('message').textContent = ''
-  $('progress').hidden = false
-  $('elapsed').textContent = 'Page ' + (index + 1)
-  $('check').querySelector('button').textContent = 'Scanning…'
-  showProgress({})
-  const start = performance.now()
-  stopwatch = setInterval(() => {
-    $('elapsed').textContent =
-      'Page ' + (index + 1) + ' · ' + Math.floor((performance.now() - start) / 1000) + 's'
-  }, 1000)
-  if (index !== 0 || pages.length)
-    $('check').scrollIntoView({ block: 'start', behavior: motion.matches ? 'instant' : 'smooth' })
-}
-function endProgress() {
-  clearInterval(stopwatch)
-  $('progress').hidden = true
-  $('check').querySelector('button').innerHTML = 'Check efficiency <span aria-hidden="true">→</span>'
-  document.body.classList.remove('scanning')
-}
-
 async function load(index) {
-  if (busy) return
-  busy = true
+  if (activeScan) return
   const fresh = index == null
   if (fresh) {
     pages = []
+    summaryNow = null
     wallet = $('address').value.trim()
     $('output').hidden = true
     index = 0
+  } else {
+    $('check').scrollIntoView({ block: 'start', behavior: motion.matches ? 'instant' : 'smooth' })
   }
-  const old = pages[index]
-  const cursor = index ? pages[index - 1].next : old ? { head: old.head } : undefined
-  const cached = old?.rows
-    .filter((r) => !needsReceipt(r))
-    .map((r) => r.id)
-    .slice(0, 62)
-  startProgress(index)
-  $('check').querySelector('button').disabled = $('address').disabled = true
-  $('output').inert = true
-  try {
+  const controller = new AbortController()
+  const run = { controller, index, total: pages[0]?.total }
+  activeScan = run
+  const button = $('check').querySelector('button')
+  document.body.classList.add('scanning')
+  $('message').textContent = ''
+  $('progress').hidden = false
+  $('address').disabled = true
+  button.textContent = 'Stop scan'
+  const start = performance.now()
+  const tick = () => {
+    $('elapsed').textContent =
+      'Page ' + (run.index + 1) + ' · ' + Math.floor((performance.now() - start) / 1000) + 's'
+  }
+  const stopwatch = setInterval(tick, 1000)
+  async function request({ index, cursor, cached }) {
+    run.index = index
+    run.retry = !!pages[index]
+    run.pageSize = 0
+    tick()
+    showProgress({})
     const res = await fetch('/api/scan', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
       body: JSON.stringify({ address: wallet, cursor, cached }),
-      signal: AbortSignal.timeout(55000),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(55000)]),
     })
     const data = await readScan(res)
     if (!res.ok) throw Error(data.error)
-    const part = old ? mergeRetry(old, data) : data
-    if (old && JSON.stringify(old.next) === JSON.stringify(part.next)) pages[index] = part
-    else pages.splice(index, pages.length - index, part)
-    if (fresh) {
-      key = 'flop-dec9-v2/' + data.genesis + '/' + wallet
+    return data
+  }
+  function publish(current, retry) {
+    if (fresh && current === 0 && !retry) {
+      key = 'flop-dec9-v2/' + pages[0].genesis + '/' + wallet
       baseline = null
       try {
         baseline = JSON.parse(localStorage.getItem(key))
@@ -768,20 +778,30 @@ async function load(index) {
           baseline = null
       } catch {}
     }
-    $('message').textContent = ''
-    render(fresh ? -1 : index)
+    run.total ??= pages[0].total
+    render(retry ? current : -1)
+  }
+  try {
+    await scanPages(pages, index, request, publish, controller.signal)
   } catch (e) {
-    $('message').textContent = e.message
+    $('message').textContent = controller.signal.aborted
+      ? pages.length
+        ? 'Scan stopped. Completed pages are saved in this tab.'
+        : 'Scan stopped.'
+      : e.message
   } finally {
-    endProgress()
-    busy = false
-    $('output').inert = false
-    $('check').querySelector('button').disabled = $('address').disabled = false
+    clearInterval(stopwatch)
+    $('progress').hidden = true
+    button.innerHTML = 'Check efficiency <span aria-hidden="true">→</span>'
+    document.body.classList.remove('scanning')
+    $('address').disabled = false
+    activeScan = null
   }
 }
 $('check').onsubmit = (e) => {
   e.preventDefault()
-  load()
+  if (activeScan) activeScan.controller.abort()
+  else load()
 }
 $('address').oninput = () => {
   $('output').hidden = true

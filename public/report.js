@@ -251,16 +251,72 @@ export function needsReceipt(row) {
   )
 }
 
-// Each click scans one page. Rotate through unresolved pages so a persistent
-// gap cannot prevent other receipts or older activity from being loaded.
+// A single action follows advancing cursors only. Page retries reuse verified
+// rows, and both indexes stay pinned to the first finalized block.
+export async function scanPages(pages, index, request, publish, signal) {
+  const firstOffset = index ? (pages[index - 1].next.channels?.offset ?? 0) : 0
+  const endOffset = firstOffset + 50 - (firstOffset % 50)
+  let retries = 0
+  for (let step = 0; step < 5; step++, index++) {
+    if (index && !pages[index - 1].next) break
+
+    async function read(retryingIndex = false) {
+      signal.throwIfAborted()
+      const old = pages[index]
+      const cursor = index ? pages[index - 1].next : old && { head: old.head }
+      const cached = old?.rows
+        .filter((r) => !needsReceipt(r))
+        .map((r) => r.id)
+        .slice(0, 62)
+      const data = await request({ index, cursor, cached })
+      signal.throwIfAborted()
+      if (pages.length && (data.genesis !== pages[0].genesis || data.head.hash !== pages[0].head.hash))
+        throw Error('Snapshot changed. Restart the check.')
+      if (data.errors.some((e) => e.includes('History moved')))
+        throw Error('History moved. Start a fresh check.')
+      if (retryingIndex && data.errors.some((e) => /^(Channel|Account) page · Provider /.test(e)))
+        return old
+      const part = old ? mergeRetry(old, data) : data
+      if (part.next) {
+        if (part.next.head.hash !== part.head.hash || !['channels', 'txs'].some((k) => part.next[k]))
+          throw Error('Invalid continuation. Restart the check.')
+        for (const kind of ['channels', 'txs']) {
+          const next = part.next[kind]
+          if (
+            next &&
+            (cursor?.[kind] === null ||
+              !Number.isSafeInteger(next.offset) ||
+              next.offset <= (cursor?.[kind]?.offset ?? 0))
+          )
+            throw Error('History did not advance. Restart the check.')
+        }
+      }
+      if (old && JSON.stringify(old.next) === JSON.stringify(part.next)) pages[index] = part
+      else pages.splice(index, pages.length - index, part)
+      publish(index, !!old)
+      return part
+    }
+
+    let part = await read()
+    // Retry transient index loss before following a cursor that omits that index.
+    while (retries < 2 && part.errors.some((e) => /^(Channel|Account) page · Provider /.test(e))) {
+      retries++
+      part = await read(true)
+    }
+    if (part.errors.some((e) => e.startsWith('Channel page'))) break
+    if (!part.next || index !== pages.length - 1 || part.next.channels?.offset >= endOffset) break
+  }
+}
+
+// Rotate through unresolved pages so a persistent gap cannot block older activity.
 export function scanGaps(pages, summary, lastRetry = -1) {
   if (!summary.partial) return null
   const targets = []
   const missing = new Set()
   const labels = []
-  if (pages.some(p => p.errors.some(e => e.startsWith('Channel page'))))
+  if (pages.some((p) => p.errors.some((e) => e.startsWith('Channel page'))))
     labels.push('Channel index unavailable')
-  if (pages.some(p => p.errors.some(e => e.startsWith('Account page'))))
+  if (pages.some((p) => p.errors.some((e) => e.startsWith('Account page'))))
     labels.push('Account history unavailable')
   pages.forEach((page, index) => {
     const receipts = page.rows.filter(needsReceipt)

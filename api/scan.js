@@ -42,12 +42,16 @@ export default async function handler(req, res) {
       'X-Accel-Buffering': 'no',
     })
   }
+  const controller = new AbortController()
+  res.once?.('close', () => controller.abort())
   try {
-    const result = await scan(input, fetch, stream ? emit : undefined)
+    const result = await scan(input, fetch, stream ? emit : undefined, controller.signal)
+    if (controller.signal.aborted) return
     if (!stream) return send(200, result)
     emit({ result })
     res.end()
   } catch (e) {
+    if (controller.signal.aborted) return
     const error = {
       partial: true,
       error: 'Partial scan · loaded receipts only. ' + e.message + '. No verified block coverage.',
