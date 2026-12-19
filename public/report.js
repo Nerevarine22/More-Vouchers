@@ -258,6 +258,10 @@ export function scanGaps(pages, summary, lastRetry = -1) {
   const targets = []
   const missing = new Set()
   const labels = []
+  if (pages.some(p => p.errors.some(e => e.startsWith('Channel page'))))
+    labels.push('Channel index unavailable')
+  if (pages.some(p => p.errors.some(e => e.startsWith('Account page'))))
+    labels.push('Account history unavailable')
   pages.forEach((page, index) => {
     const receipts = page.rows.filter(needsReceipt)
     for (const r of receipts) missing.add(r.id)

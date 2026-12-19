@@ -564,7 +564,10 @@ function render(lastRetry) {
   $('gaps').hidden = !gap
   $('missing').textContent = gap?.label ?? ''
   $('rescan').onclick = gap ? () => load(gap.index) : null
-  impact(m)
+  // A failed index or receipt request isn't evidence of zero settlements.
+  const noReceipts = !m.verified && gap && (m.rows.length || !m.channels)
+  if (noReceipts) $('impact').replaceChildren()
+  else impact(m)
   $('metrics').innerHTML = summary(m)
   $('formula').innerHTML = formulaPanel(m)
   $('sessions').innerHTML = [

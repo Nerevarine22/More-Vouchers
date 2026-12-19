@@ -10,6 +10,13 @@ test('no scan notice or action after all gaps are resolved', () => {
   assert.equal(scanGaps(pages, report(pages)), null)
 })
 
+test('a failed index is distinct from an empty wallet and older pages', () => {
+  const pages = [{ ...empty, partial: true, errors: ['Channel page · Provider HTTP 503'] }]
+  assert.deepEqual(scanGaps(pages, report(pages)), { label: 'Channel index unavailable', index: 0 })
+  pages[0].errors = ['Account page · Provider HTTP 503']
+  assert.equal(scanGaps(pages, report(pages)).label, 'Account history unavailable')
+})
+
 test('one action rotates between missing receipts and older channels without counting errors twice', () => {
   const pages = [
     {
