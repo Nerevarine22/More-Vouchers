@@ -10,6 +10,10 @@ For a serverless deployment, serve `public/` at the site root, map POST /api/sca
 
 **Download agent skill** in the header and the results section downloads the [FLOP Voucher Workload Planner](public/SKILL.md) from `/SKILL.md`. The planner uses public wallet data and read-only quotes. It must not sign, spend, or recommend opening a channel without a verified full cost estimate. The prestart and build scripts check the planner title and reject HTML.
 
+## Web Analytics
+
+Enable [Vercel Web Analytics](https://vercel.com/docs/analytics/quickstart) in the project dashboard before deploying. Only the production origin `https://more-vouchers.vercel.app` loads the tracker. The checker and both public reports send page views with fixed paths, stripping query strings and fragments. Wallet inputs, scan results and custom events are excluded. Local and preview deployments skip tracking.
+
 ## Scope and limits
 
 The main result uses only post-update wallet-funded cooperative settlements with a verified historical tariff and a corresponding actual Agent mint. The dial compares their premium with their consumed escrow. The slider initially redirects 50% of the premium to more work within the same escrow budget.

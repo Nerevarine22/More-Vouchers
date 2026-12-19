@@ -4,6 +4,7 @@ import handler from './api/scan.js'
 const files = {
   '/index.html': 'text/html',
   '/app.js': 'text/javascript',
+  '/analytics.js': 'text/javascript',
   '/report.js': 'text/javascript',
   '/style.css': 'text/css',
   '/SKILL.md': 'text/markdown',
