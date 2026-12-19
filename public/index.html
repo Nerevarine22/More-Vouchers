@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <title>FLOP Efficiency Checker</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <span class="brand"
+          ><svg width="32" height="30" viewBox="0 0 32 30" fill="currentColor" aria-hidden="true">
+            <path d="M0 28 8 13h7L7 28zm11 0 8-15h7l-8 15zM8 9l4-7h20l-4 7z" />
+          </svg>
+          FLOP <small>Efficiency Checker</small></span>
+        <div class="nav-links">
+          <span class="network">Testnet</span>
+          <a class="explorer" href="https://testnet.flopscan.io/" target="_blank" rel="noopener">FLOPScan ↗</a>
+          <span id="skill"><button disabled title="The planner will be available soon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Download agent skill <small>Soon</small></button></span>
+        </div>
+      </nav>
+    </header>
+    <main>
+      <section class="intro">
+        <div class="art" aria-hidden="true"><canvas id="orbit" width="960" height="960"></canvas></div>
+        <div class="landing">
+          <div class="eyebrow"><i></i> Wallet analysis</div>
+          <h1>Did all your FLOP<br><em>earn vouchers?</em></h1>
+          <p>See how much escrow you paid above the work tariff and how many Agent vouchers your work earned.</p>
+        </div>
+        <form id="check">
+          <label for="address">Public wallet address <span>Since Dec 9, 2026</span></label>
+          <div class="search">
+            <input
+              id="address"
+              required
+              maxlength="48"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="Paste your SS58 wallet address"
+            /><button>Check efficiency <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+        <small>Read only · No wallet connection · Up to 12 channels per page</small>
+        <div id="progress" hidden>
+          <div class="progress-head"><strong id="phase" role="status"></strong><span id="counter"></span></div>
+          <progress id="bar" aria-label="Receipt checks"></progress>
+          <div class="progress-head"><small id="progress-note"></small><small id="elapsed"></small></div>
+        </div>
+        <p id="message" role="status"></p>
+      </section>
+      <div id="overview">
+        <div><span class="icon tariff" aria-hidden="true">↘</span><div><strong>Above-tariff spend</strong><small>Spot extra escrow charges.</small></div></div>
+        <div><span class="icon" aria-hidden="true">◇</span><div><strong>Voucher potential</strong><small>Model a different use of your budget.</small></div></div>
+        <div><span class="icon" aria-hidden="true">↺</span><div><strong>Escrow recovery</strong><small>Check eligibility and estimated fees.</small></div></div>
+      </div>
+      <section id="output" hidden>
+        <div class="report-head"><div id="coverage"></div><div id="pages" class="actions"></div></div>
+        <div id="impact"></div>
+        <section class="planner">
+          <div class="planner-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 11 11-6 11 6-11 6zM5 16l11 6 11-6M5 21l11 6 11-6"/></svg></div>
+          <div><h2>Plan your next workload</h2><p>Use the FLOP Voucher Workload Planner to check full costs and choose an escrow budget before your agent opens a channel.</p></div>
+          <span id="offer"><button disabled title="The planner will be available soon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Download agent skill <small>Soon</small></button></span>
+        </section>
+        <div class="section-title"><h2>Wallet details</h2><small>Since Dec 9, 2026 · UTC</small></div>
+        <div id="metrics"></div>
+        <section id="formula"></section>
+        <div class="section-title">
+          <h2>Personal baseline</h2>
+          <div class="actions">
+            <button id="save">Save baseline</button><button id="compare">Compare since baseline</button>
+          </div>
+        </div>
+        <div id="baseline"></div>
+        <div id="sessions"></div>
+      </section>
+      <details class="guide">
+        <summary>How the numbers work</summary>
+        <p>
+          Spending starts at 00:00 UTC on December 9, 2026. An earlier opening fee follows its
+          settlement once. Recovery includes older channels at the finalized snapshot. A timeout
+          requires confirmed non-delivery after the deadline, or an expired unacknowledged request.
+          Fee estimates use the snapshot and a representative call size. A negative net means the
+          estimated fee exceeds the refund. This checker cannot claim or sign.
+        </p>
+        <p>
+          FLOP spent includes verified wallet fees, even on failed attempts and pending channels. Locked
+          escrow stays separate. Each efficiency calculation uses Agent units issued on settlements
+          divided by matched settled and refunded costs plus failed attempt fees. Pending fees enter this
+          ratio once the channel closes.
+        </p>
+        <p>
+          Work at protocol tariff uses the historical rate per Gₙ and the base charge per verified turn.
+          It is a reconstruction. It does not tell you the miner’s hardware cost, a market price or
+          whether the same work could be booked at that price.
+        </p>
+        <p>
+          For an eligible cooperative close, premium is the positive difference between consumed escrow
+          and the work tariff. The channel charged more than the work tariff under its cooperative-close
+          terms; this does not mean a refund was due.
+        </p>
+        <p>
+          The premium split uses every loaded finalized settlement before or after block 1,497,059.
+          The mixed block stays outside both periods. Only the separate formula comparison uses the
+          24-hour windows. The highlighted amount covers post-update settlements where actual Agent
+          issuance matches the work tariff under runtime 1014057.
+        </p>
+        <p>
+          Checks query FLOPScan and the public Testnet RPC on demand. Index gaps can hide attempts. Load
+          additional pages manually. Saving a baseline stores a summary in this browser for this network
+          and wallet.
+        </p>
+        <a href="https://flop.finance/intro/yellowpaper/" target="_blank" rel="noopener"
+          >Protocol rules · §12.1 ↗</a
+        >
+      </details>
+      <footer>FLOP Testnet · Read only<a href="https://testnet.flopscan.io/" target="_blank" rel="noopener">Open FLOPScan ↗</a></footer>
+    </main>
+  </body>
+</html>
